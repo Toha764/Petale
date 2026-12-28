@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pétale</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header><h1>Pétale</h1></header>
+      <section class="stage" aria-label="Camera preview and blooming flower">
+        <div id="canvas-wrap" class="canvas-wrap">
+          <div id="loading" class="loading-state">
+            <strong>Starting camera…</strong>
+            <span id="status-detail">Allow camera access when asked.</span>
+          </div>
+        </div>
+        <canvas class="flower-orbit" id="flower-orbit" aria-label="3D flower viewer. Drag to orbit around the flower; scroll to zoom."></canvas>
+        <div class="sprinkle-layer" id="sprinkle-layer" hidden aria-hidden="true">
+          <span class="s1">✦</span><span class="s2">✧</span><span class="s3">·</span><span class="s4">✦</span>
+          <span class="s5">✧</span><span class="s6">·</span><span class="s7">✦</span><span class="s8">✧</span>
+          <span class="s9">✦</span><span class="s10">✧</span><span class="s11">·</span><span class="s12">✦</span>
+          <span class="s13">✧</span><span class="s14">·</span><span class="s15">✦</span><span class="s16">✧</span>
+        </div>
+        <div class="tag tag-left">CAMERA</div>
+        <div class="tag tag-right" id="tracking-label">STARTING</div>
+        <div class="bloom-readout" aria-label="Bloom amount"><span id="bloom-number">0</span>% BLOOM</div>
+      </section>
+      <section class="controls" aria-label="Flower growth amount">
+        <span id="growth-state">Show both hands</span>
+        <div class="meter"><div id="meter-fill"></div></div>
+        <span class="percent"><span id="growth-number">0</span>% GROW</span>
+      </section>
+      <div class="creative-tools" aria-label="Flower decorations">
+        <button id="flower-picker-toggle" type="button" aria-expanded="false" aria-controls="flower-picker">Choose flower</button>
+        <div class="sprinkle-controls" role="group" aria-label="Sparkles">
+          <button id="sprinkles-toggle" type="button" aria-pressed="false">Sparkles off</button>
+          <label class="sparkle-color">Sprinkle color <input id="sparkle-color" type="color" value="#fff4dc" /></label>
+          <label class="sparkle-intensity">Amount <input id="sparkle-amount" type="range" min="0" max="100" step="1" value="40" /><output id="sparkle-amount-value" for="sparkle-amount">6 / 16</output></label>
+        </div>
+        <label class="orbit-speed">Orbit speed <input id="orbit-speed" type="range" min="0.2" max="2" step="0.1" value="1.2" /><output id="orbit-speed-value" for="orbit-speed">1.2×</output></label>
+      </div>
+      <div class="flower-picker" id="flower-picker" hidden>
+        <div class="flower-options" role="group" aria-label="Choose a flower">
+          <button class="flower-option" type="button" data-model="blue-lily" data-model-url="assets/flowers/blue-lily.glb" data-flower-name="Blue lily" aria-pressed="false"><img class="blue-lily-preview" src="https://vinish-models.pages.dev/flowers/lily.webp" alt="" /><span>Blue lily</span></button>
+          <button class="flower-option" type="button" data-model="rose" data-model-url="assets/flowers/rose.glb" data-flower-name="Rose" aria-pressed="true"><img src="https://vinish-models.pages.dev/flowers/rose.webp" alt="" /><span>Rose</span></button>
+          <button class="flower-option" type="button" data-model="tulips" data-model-url="assets/flowers/tulips.glb" data-flower-name="Tulips" aria-pressed="false"><img src="https://vinish-models.pages.dev/flowers/tulips.webp" alt="" /><span>Tulips</span></button>
+          <button class="flower-option" type="button" data-model="sunflower" data-model-url="assets/flowers/sunflower.glb" data-flower-name="Sunflower" aria-pressed="false"><img src="https://vinish-models.pages.dev/flowers/sunflower.webp" alt="" /><span>Sunflower</span></button>
+          <button class="flower-option" type="button" data-model="daisies" data-model-url="assets/flowers/daisies.glb" data-flower-name="Daisies" aria-pressed="false"><img src="https://vinish-models.pages.dev/flowers/daisies.webp" alt="" /><span>Daisies</span></button>
+          <button class="flower-option" type="button" data-model="hibiscus" data-model-url="assets/flowers/hibiscus.glb" data-flower-name="Hibiscus" aria-pressed="false"><img src="https://vinish-models.pages.dev/flowers/hibiscus.webp" alt="" /><span>Hibiscus</span></button>
+        </div>
+      </div>
+      <details class="art-credit"><summary>Credits</summary><p>3D models by <a href="https://vinish.dev/free-3d-models/flowers" target="_blank" rel="noreferrer">Vinish.Dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Blue lily recolored.</p></details>
+    </main>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.11.3/p5.min.js"></script>
+    <script type="importmap">
+      {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}
+    </script>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
