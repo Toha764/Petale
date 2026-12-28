@@ -12,8 +12,6 @@ header { margin-bottom: 16px; }
 h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 25px; font-weight: 600; letter-spacing: .01em; }
 .stage { position: relative; overflow: hidden; aspect-ratio: 16 / 10; border-radius: 8px; background: #d8ddd3; }
 .flower-orbit { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; cursor: grab; touch-action: none; }
-.photo-flower { position: absolute; top: 50%; left: 50%; z-index: 2; width: 72%; max-height: 82%; object-fit: contain; transform: translate(-50%, -50%) scale(1); pointer-events: none; }
-.photo-flower[hidden] { display: none; }
 .flower-orbit:active { cursor: grabbing; }
 .sprinkle-layer { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 .sprinkle-layer[hidden] { display: none; }
@@ -55,7 +53,6 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 25px;
 .flower-option { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 4px; padding: 6px; border: 1px solid #e1e5dd; border-radius: 6px; color: #344438; background: #fff; font: inherit; cursor: pointer; }
 .flower-option[aria-pressed="true"] { border-color: #79936c; background: #f1f5ef; }
 .flower-option img { width: 56px; height: 56px; object-fit: contain; }
-.procedural-preview { display: grid; width: 56px; height: 56px; place-items: center; color: #b95073; font-size: 34px; }
 .art-credit { margin-top: 8px; color: #687469; font-size: 10px; }
 .art-credit summary { cursor: pointer; }
 .art-credit p { margin: 5px 0; }

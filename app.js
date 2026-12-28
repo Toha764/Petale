@@ -15,7 +15,6 @@ const ui = {
   bloomNumber: document.querySelector("#bloom-number"),
   meterFill: document.querySelector("#meter-fill"),
   flowerOrbit: document.querySelector("#flower-orbit"),
-  photoFlower: document.querySelector("#photo-flower"),
   flowerPickerToggle: document.querySelector("#flower-picker-toggle"),
   flowerPicker: document.querySelector("#flower-picker"),
   sprinklesToggle: document.querySelector("#sprinkles-toggle"),
@@ -169,6 +168,15 @@ function resizeFlowerViewer() {
   renderer.setSize(width, height, false);
 }
 
+const FLOWER_BLOOM_PARTS = {
+  "blue-lily": { bloom: /^Bloom_\d+$/i },
+  daisies: { bloom: /^Bloom_\d+$/i },
+  hibiscus: { bloom: /^Bloom_\d+$/i },
+  rose: { bloom: /^Bloom$/i },
+  sunflower: { bloom: /^Bloom$/i },
+  tulips: { bloom: /^Bloom_\d+$/i },
+};
+
 function tintBlueLily(model) {
   model.traverse((object) => {
     if (!object.isMesh || !/^(Bloom|Petal)/i.test(object.name)) return;
@@ -186,22 +194,118 @@ function tintBlueLily(model) {
   });
 }
 
-function prepareBloomParts(model) {
+function objectMaterials(object) {
+  return (Array.isArray(object.material) ? object.material : [object.material]).filter(Boolean);
+}
+
+function cloneBloomAt(source, worldPosition, name, orientationSource = source) {
+  if (!source.parent) return null;
+  const parent = source.parent;
+  parent.updateWorldMatrix(true, false);
+  const bloomClone = source.clone(true);
+  bloomClone.name = name;
+  bloomClone.position.copy(parent.worldToLocal(worldPosition.clone()));
+  bloomClone.quaternion.copy(orientationSource.quaternion);
+  bloomClone.scale.copy(source.scale);
+  parent.add(bloomClone);
+  return bloomClone;
+}
+
+function blueLilyBudCenters(budMesh) {
+  const position = budMesh.geometry.attributes.position;
+  if (!position || position.count < 2) return [];
+  budMesh.updateWorldMatrix(true, false);
+  const points = [];
+  let minX = Infinity;
+  let maxX = -Infinity;
+  for (let i = 0; i < position.count; i += 1) {
+    const point = budMesh.localToWorld(new THREE.Vector3().fromBufferAttribute(position, i));
+    points.push(point);
+    minX = Math.min(minX, point.x);
+    maxX = Math.max(maxX, point.x);
+  }
+
+  const midpoint = (minX + maxX) / 2;
+  const clusters = [
+    { x: 0, z: 0, minY: Infinity, count: 0 },
+    { x: 0, z: 0, minY: Infinity, count: 0 },
+  ];
+  for (const point of points) {
+    const cluster = clusters[point.x < midpoint ? 0 : 1];
+    cluster.x += point.x;
+    cluster.z += point.z;
+    cluster.minY = Math.min(cluster.minY, point.y);
+    cluster.count += 1;
+  }
+  return clusters
+    .filter((cluster) => cluster.count)
+    .map((cluster) => new THREE.Vector3(cluster.x / cluster.count, cluster.minY, cluster.z / cluster.count));
+}
+
+function replaceBlueLilyBuds(model) {
+  const budMeshes = [];
+  const bloomNodes = [];
+  model.traverse((object) => {
+    if (object.isMesh && objectMaterials(object).some((material) => material.name === "Petal_Lily_Bud")) {
+      budMeshes.push(object);
+    }
+    if (/^Bloom_\d+$/i.test(object.name)) bloomNodes.push(object);
+  });
+  if (!budMeshes.length || !bloomNodes.length) return;
+
+  let nextBloomNumber = bloomNodes.length;
+  for (const budMesh of budMeshes) {
+    const centers = blueLilyBudCenters(budMesh);
+    let replacements = 0;
+    for (const center of centers) {
+      const source = bloomNodes.reduce((closest, candidate) => (
+        candidate.getWorldPosition(new THREE.Vector3()).distanceTo(center)
+          < closest.getWorldPosition(new THREE.Vector3()).distanceTo(center)
+          ? candidate
+          : closest
+      ));
+      if (cloneBloomAt(source, center, `Bloom_${++nextBloomNumber}`)) replacements += 1;
+    }
+    if (replacements === centers.length && centers.length === 2) budMesh.visible = false;
+  }
+}
+
+function replaceRoseBud(model) {
+  let bloomNode;
+  let budNode;
+  model.traverse((object) => {
+    if (/^Bloom$/i.test(object.name)) bloomNode = object;
+    else if (/^Bud$/i.test(object.name)) budNode = object;
+  });
+  if (!bloomNode || !budNode) return;
+  const budPosition = budNode.getWorldPosition(new THREE.Vector3());
+  const replacement = cloneBloomAt(bloomNode, budPosition, "Bloom", budNode);
+  if (replacement) budNode.visible = false;
+}
+
+function replaceFlowerBuds(model, flowerId) {
+  if (flowerId === "blue-lily") replaceBlueLilyBuds(model);
+  else if (flowerId === "rose") replaceRoseBud(model);
+}
+
+function prepareBloomParts(model, flowerId) {
+  const names = FLOWER_BLOOM_PARTS[flowerId] ?? {};
   const parts = [];
   model.traverse((object) => {
-    if (/^Bloom(?:_|$)/i.test(object.name)) parts.push({ object, baseScale: object.scale.clone(), baseRotation: object.rotation.y, bud: false });
-    else if (/^Bud(?:_|$)/i.test(object.name)) parts.push({ object, baseScale: object.scale.clone(), bud: true });
+    if (names.bloom?.test(object.name)) {
+      parts.push({ object, baseScale: object.scale.clone(), baseRotation: object.rotation.y });
+    }
   });
-  if (!parts.some((part) => !part.bud)) parts.push({ object: model, baseScale: model.scale.clone(), bud: false });
-  return parts;
+  if (parts.length) return parts;
+  return [{ object: model, baseScale: model.scale.clone(), baseRotation: model.rotation.y }];
 }
 
 function updateFlowerBloom() {
   if (!activeFlower) return;
   for (const part of activeFlower.userData.bloomParts) {
-    const scale = part.bud ? 1 : 0.08 + bloom * 1.42;
+    const scale = 0.55 + bloom * 0.95;
     part.object.scale.copy(part.baseScale).multiplyScalar(scale);
-    if (!part.bud) part.object.rotation.y = part.baseRotation + bloomRotation;
+    part.object.rotation.y = part.baseRotation + bloomRotation;
   }
 }
 
@@ -216,6 +320,7 @@ async function selectFlower(choice) {
     if (!model) {
       const object = (await flowerLoader.loadAsync(choice.dataset.modelUrl)).scene;
       if (id === "blue-lily") tintBlueLily(object);
+      replaceFlowerBuds(object, id);
       const bounds = new THREE.Box3().setFromObject(object);
       const size = bounds.getSize(new THREE.Vector3());
       const center = bounds.getCenter(new THREE.Vector3());
@@ -223,7 +328,7 @@ async function selectFlower(choice) {
       object.scale.setScalar(scale);
       object.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
       model = new THREE.Group();
-      model.userData.bloomParts = prepareBloomParts(object);
+      model.userData.bloomParts = prepareBloomParts(object, id);
       model.add(object);
       flowerModels.set(id, model);
     }
